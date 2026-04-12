@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import struct
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -56,7 +56,7 @@ class SPSSFile:
             msg = f"Unsupported SPSS layout code: {layout_code_le} / {layout_code_be}"
             raise ValueError(msg)
 
-        byteorder = "little" if layout_code == 2 else "big"
+        byteorder: Literal["little", "big"] = "little" if layout_code == 2 else "big"
         int_slices = (
             header[68:72],
             header[72:76],

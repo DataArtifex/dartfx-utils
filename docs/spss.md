@@ -56,26 +56,26 @@ def read_sav_header(filepath):
     with open(filepath, 'rb') as f:
         # Read first 176 bytes (header)
         header = f.read(176)
-        
+
         # Extract signature (bytes 0-3)
         signature = header[0:4]
         print(f"Signature: {signature}")
         print(f"Signature (hex): {signature.hex()}")
-        
+
         # Extract product name/version (bytes 4-63)
         prod_name = header[4:64].decode('ascii', errors='ignore').strip()
         print(f"Product: {prod_name}")
-        
+
         # Extract compression type (bytes 72-75)
         compression = struct.unpack('<i', header[72:76])[0]
         compression_types = {0: 'None', 1: 'Bytecode', 2: 'ZLIB'}
         print(f"Compression: {compression_types.get(compression, 'Unknown')}")
-        
+
         # Extract creation date/time
         creation_date = header[92:101].decode('ascii', errors='ignore').strip()
         creation_time = header[101:109].decode('ascii', errors='ignore').strip()
         print(f"Created: {creation_date} {creation_time}")
-        
+
         # Extract file label
         file_label = header[109:173].decode('ascii', errors='ignore').strip()
         print(f"Label: {file_label}")
