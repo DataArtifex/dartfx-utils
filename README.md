@@ -93,3 +93,12 @@ hatch run docs:build
 ## Contributing
 
 Contributions are welcome! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines and information on how to get started.
+
+## Unified Validation Models (`dartfx.utils.validation`)
+
+Provides the shared two-level metadata validation contract used across the Data Artifex ecosystem:
+
+- `ValidationReport`, `MultiSpecValidationReport`, `ValidationIssue`, `DimensionScore`, `ValidationSummary`
+- `ValidationSeverity` (`error`, `warning`, `info`) and `ValidationLevel` (`schema`, `profile`)
+- `calculate_quality_grade()`, `dimension_status_from_score()`, `cap_and_group_issues()`, and lazy `parse_shacl_results_graph()`
+- Built-in `.to_json()` and `.to_markdown()` renderers

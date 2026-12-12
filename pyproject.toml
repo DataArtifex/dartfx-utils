@@ -87,7 +87,7 @@ omit = ["src/dartfx/utils/__about__.py"]
 
 [tool.coverage.paths]
 source = ["src/dartfx/utils", "*/dartfx-utils/src/dartfx/utils"]
-tests = ["tests", "*/dartfx/dartfx-utils/tests"]
+tests = ["tests"]
 
 [tool.coverage.report]
 exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
