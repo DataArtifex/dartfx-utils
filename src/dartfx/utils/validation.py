@@ -116,13 +116,25 @@ def dimension_status_from_score(score: float) -> Literal["pass", "review", "acti
     return "action_needed"
 
 
+def _normalize_severity(value: ValidationSeverity | str) -> ValidationSeverity:
+    """Normalize a severity enum or string ('error', 'warning', 'info') to ValidationSeverity."""
+    if isinstance(value, ValidationSeverity):
+        return value
+    raw = str(value).strip().lower()
+    for sev in ValidationSeverity:
+        if sev.value == raw:
+            return sev
+    raise ValueError(f"Unsupported validation severity level: '{value}'. Expected 'error', 'warning', or 'info'.")
+
+
 def cap_and_group_issues(
     issues: list[ValidationIssue],
     *,
     max_issues: int = 200,
     max_per_rule: int = 10,
+    min_severity: ValidationSeverity | str = ValidationSeverity.WARNING,
 ) -> tuple[list[ValidationIssue], int]:
-    """Group identical issues and cap total / per-rule volume.
+    """Group identical issues, filter by ``min_severity``, and cap total / per-rule volume.
 
     Returns ``(capped_issues, suppressed_count)`` where ``suppressed_count`` is
     the number of individual occurrences omitted beyond ``max_per_rule`` or
@@ -131,9 +143,18 @@ def cap_and_group_issues(
     if not issues:
         return [], 0
 
+    severity_order = {
+        ValidationSeverity.ERROR: 0,
+        ValidationSeverity.WARNING: 1,
+        ValidationSeverity.INFO: 2,
+    }
+    threshold = severity_order[_normalize_severity(min_severity)]
+
     # First merge exact duplicates (code, level, severity, message, location)
     deduped: dict[tuple[str, str, str, str, str], ValidationIssue] = {}
     for issue in issues:
+        if severity_order.get(issue.severity, 9) > threshold:
+            continue
         key = (issue.code, issue.level.value, issue.severity.value, issue.message, issue.location)
         if key in deduped:
             existing = deduped[key]
@@ -142,11 +163,6 @@ def cap_and_group_issues(
             deduped[key] = issue.model_copy(deep=True)
 
     # Sort errors first, then warnings, then infos; schema before profile
-    severity_order = {
-        ValidationSeverity.ERROR: 0,
-        ValidationSeverity.WARNING: 1,
-        ValidationSeverity.INFO: 2,
-    }
     level_order = {
         ValidationLevel.SCHEMA: 0,
         ValidationLevel.PROFILE: 1,
@@ -295,13 +311,19 @@ class ValidationReport(BaseModel):
         grade: str | None = None,
         max_issues: int = 200,
         max_per_rule: int = 10,
+        min_severity: ValidationSeverity | str = ValidationSeverity.WARNING,
         duration_ms: float | None = None,
         truncated: bool = False,
         truncation_note: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> ValidationReport:
         """Build a ``ValidationReport`` from raw issues, computing summary & capping volume."""
-        capped, suppressed = cap_and_group_issues(issues, max_issues=max_issues, max_per_rule=max_per_rule)
+        capped, suppressed = cap_and_group_issues(
+            issues,
+            max_issues=max_issues,
+            max_per_rule=max_per_rule,
+            min_severity=min_severity,
+        )
         summary = _compute_summary_from_issues(
             issues,
             suppressed_count=suppressed,
