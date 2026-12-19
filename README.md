@@ -102,3 +102,16 @@ Provides the shared two-level metadata validation contract used across the Data 
 - `ValidationSeverity` (`error`, `warning`, `info`) and `ValidationLevel` (`schema`, `profile`)
 - `calculate_quality_grade()`, `dimension_status_from_score()`, `cap_and_group_issues()`, and lazy `parse_shacl_results_graph()`
 - Built-in `.to_json()` and `.to_markdown()` renderers
+
+## Server Health Models (`dartfx.utils.health`)
+
+Provides harmonized server health, reachability, and fleet summary contracts shared by Data Artifex toolkits and `dartfx-fairproxy-api`:
+
+- `ServerHealthReport`, `ProbeCheck`, `ServerHealthHistoryPoint`, `FleetHealthSummary`
+- `derive_status_from_checks()` (reports `status="warn"` when TLS succeeds via AIA repair while keeping `healthy=True` and `availability="accessible"`)
+- Extended fields including `country_code`, `availability`, `tls_status`, `blocking_provider`, `http_fallback_used`, and `next_check_at`
+
+## Network & TLS Diagnostics (`dartfx.utils.network`)
+
+- `dartfx.utils.network.tls`: `TlsStatus`, `classify_ssl_error()`, `get_ca_bundle_for_host()`, and `resolve_aia_intermediate_ca()`
+- `dartfx.utils.network.diagnostics`: `AvailabilityState`, `HealthErrorCategory`, `ResponseDiagnosis`, `bypass_requests_cache()`, `classify_exception()`, `detect_waf_interstitial()`, `detect_parked_domain()`, `diagnose_http_response()`, and `classify_availability()`

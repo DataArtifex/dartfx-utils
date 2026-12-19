@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-19
+
+### Added
+- Added `dartfx.utils.health` with harmonized server health models and helpers (`ProbeCheck`, `ServerHealthReport` with `country_code`, `availability`, `tls_status`, `blocking_provider`, `http_fallback_used`, and `next_check_at`; `ServerHealthHistoryPoint`, `FleetHealthSummary` with `by_availability` and `by_error_category`, and `derive_status_from_checks()`).
+- Added `dartfx.utils.network.tls` with TLS diagnostics and AIA intermediate CA repair (`TlsStatus`, `classify_ssl_error()`, `get_ca_bundle_for_host()`, `resolve_aia_intermediate_ca()`).
+- Added `dartfx.utils.network.diagnostics` with network/HTTP diagnostics (`AvailabilityState`, `HealthErrorCategory`, `ResponseDiagnosis`, `bypass_requests_cache()`, `classify_exception()`, `detect_waf_interstitial()`, `detect_parked_domain()`, `diagnose_http_response()`, `classify_availability()`).
+- Re-exported the new health and network symbols from `dartfx.utils`.
+- Added unit tests in `tests/test_health.py` and `tests/test_network.py`.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

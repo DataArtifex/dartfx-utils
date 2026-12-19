@@ -1,3 +1,28 @@
+from .health import (
+    FleetHealthSummary,
+    HealthStatus,
+    ProbeCheck,
+    ProbeLevel,
+    ProbeSource,
+    ServerHealthHistoryPoint,
+    ServerHealthReport,
+    derive_status_from_checks,
+)
+from .network import (
+    AvailabilityState,
+    HealthErrorCategory,
+    ResponseDiagnosis,
+    TlsStatus,
+    bypass_requests_cache,
+    classify_availability,
+    classify_exception,
+    classify_ssl_error,
+    detect_parked_domain,
+    detect_waf_interstitial,
+    diagnose_http_response,
+    get_ca_bundle_for_host,
+    resolve_aia_intermediate_ca,
+)
 from .spss import SPSSFile, SPSSHeader
 from .validation import (
     DimensionScore,
@@ -14,20 +39,41 @@ from .validation import (
 )
 
 __all__ = [
+    "AvailabilityState",
     "DimensionScore",
+    "FleetHealthSummary",
+    "HealthErrorCategory",
+    "HealthStatus",
     "MultiSpecValidationReport",
+    "ProbeCheck",
+    "ProbeLevel",
+    "ProbeSource",
+    "ResponseDiagnosis",
     "SPSSFile",
     "SPSSHeader",
+    "ServerHealthHistoryPoint",
+    "ServerHealthReport",
+    "TlsStatus",
     "ValidationIssue",
     "ValidationLevel",
     "ValidationReport",
     "ValidationSeverity",
     "ValidationSummary",
+    "bypass_requests_cache",
     "calculate_quality_grade",
     "cap_and_group_issues",
+    "classify_availability",
+    "classify_exception",
+    "classify_ssl_error",
+    "derive_status_from_checks",
+    "detect_parked_domain",
+    "detect_waf_interstitial",
+    "diagnose_http_response",
     "dimension_status_from_score",
+    "get_ca_bundle_for_host",
     "hello",
     "parse_shacl_results_graph",
+    "resolve_aia_intermediate_ca",
 ]
 
 
