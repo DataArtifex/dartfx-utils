@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+from datetime import UTC, datetime
 
 import pytest
 
@@ -56,7 +57,7 @@ def test_server_health_report_defaults_and_roundtrip() -> None:
 
 def test_fleet_summary_and_history_point() -> None:
     point = ServerHealthHistoryPoint(
-        checked_at="2026-01-01T00:00:00Z",
+        checked_at=datetime(2026, 1, 1, tzinfo=UTC),
         status="pass",
         healthy=True,
         http_status=200,
