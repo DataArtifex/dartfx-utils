@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 import socket
 import ssl
 import urllib.request
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlparse
 
 TlsStatus = Literal[
     "valid",
@@ -72,10 +74,38 @@ def _base_ca_bundle_text() -> str:
     return ""
 
 
-def _fetch_bytes(url: str, timeout: float) -> bytes:
+def _is_safe_public_url(url: str) -> bool:
+    """Reject non-HTTP(S) schemes and URLs resolving to loopback/private/link-local/reserved IPs."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    host = parsed.hostname
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        raw_ip = info[4][0]
+        try:
+            addr = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            return False
+        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved:
+            return False
+    return True
+
+
+def _fetch_bytes(url: str, timeout: float, max_bytes: int = 131_072) -> bytes:
+    if not _is_safe_public_url(url):
+        raise ValueError(f"Blocked unsafe AIA URL: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "dartfx-utils/network-aia"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-        return bytes(resp.read())
+        data = bytes(resp.read(max_bytes + 1))
+    if len(data) > max_bytes:
+        raise ValueError(f"AIA certificate response exceeded {max_bytes} bytes: {url}")
+    return data
 
 
 def resolve_aia_intermediate_ca(

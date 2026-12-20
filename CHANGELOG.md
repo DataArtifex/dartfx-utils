@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-19
+
+### Added
+- Added thread-safe `create_uncached_session(max_redirects=5, max_response_bytes=262_144)` in `dartfx.utils.network.diagnostics` (re-exported from `dartfx.utils.network`, `dartfx.utils.health`, and `dartfx.utils`) returning an uncached `requests_cache.OriginalSession` with bounded redirects and response body reads without mutating global `requests.Session`.
+- Added `_is_safe_public_url()` SSRF guard and `128 KB` download cap to `_fetch_bytes()` in `dartfx.utils.network.tls` to block non-HTTP(S) schemes and loopback/private/link-local/reserved IPs during AIA intermediate CA chasing.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

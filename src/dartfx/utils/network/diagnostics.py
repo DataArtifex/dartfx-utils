@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import re
 from collections.abc import Iterator, Mapping
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field
@@ -131,9 +131,75 @@ class ResponseDiagnosis(BaseModel):
     availability: AvailabilityState
 
 
+def create_uncached_session(
+    *,
+    max_redirects: int = 5,
+    max_response_bytes: int | None = 262_144,
+) -> Any:
+    """Return a fresh, uncached ``requests.Session`` without mutating global state.
+
+    Safe to call concurrently from multiple worker threads even when
+    ``requests_cache.install_cache()`` is active. Caps redirects and response body
+    downloads so hostile or misconfigured servers cannot stall or OOM a worker.
+    """
+    session: Any
+    try:
+        import requests_cache
+
+        original_session = getattr(requests_cache, "OriginalSession", None)
+        if original_session is not None:
+            session = original_session()
+        else:
+            import requests
+
+            session = requests.Session()
+    except ImportError:
+        import requests  # type: ignore[import-untyped]
+
+        session = requests.Session()
+
+    session.max_redirects = max(0, int(max_redirects))
+    if max_response_bytes is not None and max_response_bytes > 0:
+        orig_request = session.request
+        cap = int(max_response_bytes)
+
+        def _bounded_request(method: Any, url: Any, *args: Any, **kwargs: Any) -> Any:
+            if kwargs.get("stream") is True:
+                return orig_request(method, url, *args, **kwargs)
+            kwargs["stream"] = True
+            resp = orig_request(method, url, *args, **kwargs)
+            chunks: list[bytes] = []
+            read = 0
+            try:
+                for chunk in resp.iter_content(chunk_size=16_384):
+                    if not chunk:
+                        continue
+                    remaining = cap - read
+                    if remaining <= 0:
+                        break
+                    if len(chunk) > remaining:
+                        chunks.append(chunk[:remaining])
+                        read += remaining
+                        break
+                    chunks.append(chunk)
+                    read += len(chunk)
+                resp._content = b"".join(chunks)
+                resp._content_consumed = True
+            finally:
+                resp.close()
+            return resp
+
+        session.request = _bounded_request
+    return session
+
+
 @contextlib.contextmanager
 def bypass_requests_cache() -> Iterator[None]:
-    """Temporarily disable ``requests-cache`` if installed so probes hit the network live."""
+    """Temporarily disable ``requests-cache`` if installed so probes hit the network live.
+
+    Note: ``requests_cache.disabled()`` monkey-patches ``requests.Session`` globally
+    and is not thread-safe. Prefer ``create_uncached_session()`` in multi-threaded code.
+    """
     try:
         import requests_cache
     except ImportError:

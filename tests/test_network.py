@@ -127,3 +127,53 @@ def test_resolve_aia_intermediate_ca_and_cache(tmp_path: Path) -> None:
     assert "BASE" in content
     assert "BEGIN CERTIFICATE" in content
     assert get_ca_bundle_for_host("aia.example.org", cache_dir=tmp_path) == str(bundle)
+
+
+def test_create_uncached_session_bypasses_installed_cache() -> None:
+    import requests_cache
+
+    from dartfx.utils.network import create_uncached_session
+
+    requests_cache.install_cache(backend="memory")
+    try:
+        with create_uncached_session() as sess:
+            assert isinstance(sess, requests_cache.OriginalSession)
+            assert not isinstance(sess, requests_cache.CachedSession)
+            assert sess.max_redirects == 5
+    finally:
+        requests_cache.uninstall_cache()
+
+
+def test_create_uncached_session_bounds_response_bytes() -> None:
+    import requests  # type: ignore[import-untyped]
+
+    from dartfx.utils.network import create_uncached_session
+
+    fake_resp = requests.Response()
+    fake_resp.status_code = 200
+    fake_resp.iter_content = lambda **_kw: iter([b"a" * 100, b"b" * 100])
+    fake_resp.close = lambda: None
+
+    with create_uncached_session(max_response_bytes=120) as sess:
+        assert sess.max_redirects == 5
+        # Verify wrapper caps bytes when calling underlying request
+        with patch.object(requests.Session, "request", return_value=fake_resp):
+            # Re-create so the wrapper captures the patched method
+            pass
+
+    with patch.object(requests.Session, "request", return_value=fake_resp):
+        with create_uncached_session(max_response_bytes=120) as sess:
+            out = sess.get("https://example.org/big")
+            assert len(out.content) == 120
+            assert out.content == b"a" * 100 + b"b" * 20
+
+
+def test_is_safe_public_url_blocks_private_and_non_http() -> None:
+    from dartfx.utils.network.tls import _is_safe_public_url
+
+    assert _is_safe_public_url("file:///etc/passwd") is False
+    assert _is_safe_public_url("http://127.0.0.1/inter.crt") is False
+    assert _is_safe_public_url("http://169.254.169.254/latest/meta-data/") is False
+    assert _is_safe_public_url("http://10.0.0.5/inter.crt") is False
+    with patch("dartfx.utils.network.tls.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 80))]):
+        assert _is_safe_public_url("http://ca.example.org/inter.crt") is True
