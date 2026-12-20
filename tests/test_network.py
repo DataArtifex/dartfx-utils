@@ -130,7 +130,7 @@ def test_resolve_aia_intermediate_ca_and_cache(tmp_path: Path) -> None:
 
 
 def test_create_uncached_session_bypasses_installed_cache() -> None:
-    import requests_cache
+    requests_cache = pytest.importorskip("requests_cache")
 
     from dartfx.utils.network import create_uncached_session
 
@@ -145,7 +145,7 @@ def test_create_uncached_session_bypasses_installed_cache() -> None:
 
 
 def test_create_uncached_session_bounds_response_bytes() -> None:
-    import requests  # type: ignore[import-untyped]
+    requests = pytest.importorskip("requests")
 
     from dartfx.utils.network import create_uncached_session
 

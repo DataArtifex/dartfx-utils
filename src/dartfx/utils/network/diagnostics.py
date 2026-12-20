@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib
 import re
 from collections.abc import Iterator, Mapping
 from typing import Any, Literal
@@ -144,18 +145,16 @@ def create_uncached_session(
     """
     session: Any
     try:
-        import requests_cache
+        requests_cache = importlib.import_module("requests_cache")
 
         original_session = getattr(requests_cache, "OriginalSession", None)
         if original_session is not None:
             session = original_session()
         else:
-            import requests
-
+            requests = importlib.import_module("requests")
             session = requests.Session()
     except ImportError:
-        import requests  # type: ignore[import-untyped]
-
+        requests = importlib.import_module("requests")
         session = requests.Session()
 
     session.max_redirects = max(0, int(max_redirects))
