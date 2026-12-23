@@ -122,7 +122,7 @@ Provides a drop-in `ElementTree`-compatible facade (`from dartfx.utils import xm
 
 - All **parsing** functions (`parse`, `iterparse`, `fromstring`, `XML`, `ParseError`, `DefusedXMLParser`) are backed by `defusedxml.ElementTree` with explicit entity/external-reference blocking (`XMLSecurityError` alias for `DefusedXmlException`).
 - Non-parsing tree construction, serialization, and typing utilities (`Element`, `SubElement`, `ElementTree`, `indent`, `register_namespace`, `tostring`, etc.) are re-exported from stdlib `xml.etree.ElementTree` in this single audited module.
-- Includes `pretty_xml()` for non-mutating pretty-printing with an optional double-quoted XML declaration (removing any need for `xml.dom.minidom`).
+- Includes `pretty_xml()` for non-mutating pretty-printing with an optional double-quoted XML declaration (removing any need for `xml.dom.minidom`), and `escape()` for pure-Python XML text escaping without importing `xml.sax`.
 
 **Performance note**: `defusedxml.ElementTree` intentionally bypasses the C `_elementtree` accelerator to attach Expat safety handlers on the pure-Python `XMLParser`. Benchmarked on a 6.22 MB / 125,372-element DDI-Lifecycle XML file, this adds ~7–10 ms/MB (~1.8× on `iterparse`: 51 ms → 95 ms; ~2.5× on `parse`: 44 ms → 108 ms) while preserving low-memory streaming `iterparse`. RDF workloads (parsed via `rdflib`, e.g., DDI-CDI) are unaffected.
 

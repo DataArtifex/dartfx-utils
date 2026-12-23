@@ -85,3 +85,8 @@ def test_harmless_doctype_allowed_by_default() -> None:
     root = ET.fromstring(payload)
     assert root.tag == "codeBook"
     assert root.find("docDscr") is not None
+
+
+def test_escape() -> None:
+    assert ET.escape("a & b < c > d \"e\" 'f'") == "a &amp; b &lt; c &gt; d \"e\" 'f'"
+    assert ET.escape('a "b" & c', {'"': "&quot;"}) == "a &quot;b&quot; &amp; c"

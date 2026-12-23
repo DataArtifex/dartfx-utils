@@ -62,6 +62,28 @@ from defusedxml.ElementTree import (
 XMLSecurityError = DefusedXmlException
 
 
+def escape(data: str, entities: dict[str, str] | None = None) -> str:
+    """Escape ``&``, ``<``, and ``>`` in a string of XML character data.
+
+    Matches :func:`xml.sax.saxutils.escape` without importing ``xml.sax``.
+
+    Args:
+        data: Raw text to escape.
+        entities: Optional mapping of additional strings to replace after
+            the standard ``&``, ``>``, and ``<`` replacements.
+
+    Returns:
+        XML-escaped string.
+    """
+    data = data.replace("&", "&amp;")
+    data = data.replace(">", "&gt;")
+    data = data.replace("<", "&lt;")
+    if entities:
+        for orig, replacement in entities.items():
+            data = data.replace(orig, replacement)
+    return data
+
+
 def pretty_xml(
     element: Element,
     *,
@@ -104,6 +126,7 @@ __all__ = [
     "XML",
     "XMLSecurityError",
     "canonicalize",
+    "escape",
     "fromstring",
     "indent",
     "iterparse",
