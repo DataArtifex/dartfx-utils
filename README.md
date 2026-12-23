@@ -115,3 +115,15 @@ Provides harmonized server health, reachability, and fleet summary contracts sha
 
 - `dartfx.utils.network.tls`: `TlsStatus`, `classify_ssl_error()`, `get_ca_bundle_for_host()`, and `resolve_aia_intermediate_ca()`
 - `dartfx.utils.network.diagnostics`: `AvailabilityState`, `HealthErrorCategory`, `ResponseDiagnosis`, `bypass_requests_cache()`, `classify_exception()`, `detect_waf_interstitial()`, `detect_parked_domain()`, `diagnose_http_response()`, and `classify_availability()`
+
+## Safe XML Helpers (`dartfx.utils.xml`)
+
+Provides a drop-in `ElementTree`-compatible facade (`from dartfx.utils import xml as ET`) shared across the Data Artifex ecosystem:
+
+- All **parsing** functions (`parse`, `iterparse`, `fromstring`, `XML`, `ParseError`, `DefusedXMLParser`) are backed by `defusedxml.ElementTree` with explicit entity/external-reference blocking (`XMLSecurityError` alias for `DefusedXmlException`).
+- Non-parsing tree construction, serialization, and typing utilities (`Element`, `SubElement`, `ElementTree`, `indent`, `register_namespace`, `tostring`, etc.) are re-exported from stdlib `xml.etree.ElementTree` in this single audited module.
+- Includes `pretty_xml()` for non-mutating pretty-printing with an optional double-quoted XML declaration (removing any need for `xml.dom.minidom`).
+
+**Performance note**: `defusedxml.ElementTree` intentionally bypasses the C `_elementtree` accelerator to attach Expat safety handlers on the pure-Python `XMLParser`. Benchmarked on a 6.22 MB / 125,372-element DDI-Lifecycle XML file, this adds ~7–10 ms/MB (~1.8× on `iterparse`: 51 ms → 95 ms; ~2.5× on `parse`: 44 ms → 108 ms) while preserving low-memory streaming `iterparse`. RDF workloads (parsed via `rdflib`, e.g., DDI-CDI) are unaffected.
+
+**Maintenance & Python 3.14+ note**: `defusedxml` (`0.7.1`) has had no upstream releases since 2021 and relies on `sys.modules` manipulation to load the pure-Python `xml.etree.ElementTree` module. It only uses `defusedxml.ElementTree` (not deprecated submodules like `cElementTree` or `lxml`) and has been verified with zero warnings through Python 3.15. Keeping all XML imports centralized behind `dartfx.utils.xml` allows swapping the parsing backend in a single file (e.g., to a stdlib Expat guard or `lxml`) if a future Python release breaks `defusedxml` or C-speed parsing becomes necessary.
